@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenis kort birleştirici</title>
+<meta name="claude:search" content="İki telefonla filenin iki yanından çekilmiş tenis videolarını tek bir tam kort videosuna birleştiren tarayıcı aracı. İki videoyu yükleyip sesten otomatik eşitler, yerleşimi ve kırpmayı ayarlar, sonucu MP4 ya da WebM olarak dışa aktarırsınız. Koyu mavi kort zemini, sarı top vurgusu; video düzenleyici ve split-screen birleştirici gibi çalışır.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2f7,#0b1626);--card:light-dark(#fff,#13233a);--ink:light-dark(#0f1b2d,#e8eef7);--mut:light-dark(#566479,#9fb0c6);--line:light-dark(#d5dde8,#24395a);--court:#1d4f91;--court2:#163e73;--ball:#d7ef3b;--ballInk:#1a2400;--warn:#ff7a59}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,46px)}
+h2{font-size:22px;margin-bottom:10px}
+header{background:var(--court);color:#fff;padding:18px 16px 16px;border-bottom:4px solid #fff}
+header .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:end;justify-content:space-between}
+header p{margin:0;color:#cfe0f5;max-width:60ch}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.files{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:76px;justify-content:center;position:relative}
+.drop:hover,.drop.over{border-color:var(--court)}
+.drop.ok{border-style:solid;border-color:var(--court)}
+.drop b{font-size:15px}.drop span{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+.stage{background:#08111e;border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:320px;max-height:72vh;overflow:hidden;position:relative}
+#cv{max-width:100%;max-height:72vh;display:block}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#9fb0c6;text-align:center;padding:20px;gap:12px}
+.empty svg{width:min(260px,60%);height:auto}
+.transport{display:flex;gap:10px;align-items:center;margin-top:10px}
+.transport input{flex:1}
+.time{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mut);white-space:nowrap}
+button,select,input[type=number]{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 14px;border-radius:9px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button:hover{border-color:var(--court)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.pri{background:var(--ball);color:var(--ballInk);border-color:transparent}
+button.blue{background:var(--court);color:#fff;border-color:transparent}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+select,input[type=number]{min-height:44px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--card);width:100%}
+input[type=range]{accent-color:var(--court);width:100%;min-height:32px}
+.side{display:flex;flex-direction:column;gap:16px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button[aria-pressed=true]{background:var(--court);color:#fff;border-color:var(--court)}
+.seg button{font-size:14px;padding:4px 6px;line-height:1.2}
+label{font-size:14px;color:var(--mut);display:block}
+.fld{display:grid;gap:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.note{font-size:14px;color:var(--mut);margin:8px 0 0}
+.big{font-family:"Barlow Condensed",sans-serif;font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.status{font-size:14px;margin-top:8px;min-height:1.5em}
+.status.err{color:var(--warn)}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--ball)}
+details summary{cursor:pointer;font-weight:600;min-height:32px}
+.crop{display:grid;grid-template-columns:auto minmax(0,1fr) 3em;gap:4px 8px;align-items:center;font-size:14px}
+.crop output{font-variant-numeric:tabular-nums;text-align:end;color:var(--mut)}
+#result video{width:100%;max-height:50vh;background:#000;border-radius:8px;margin-top:10px}
+.how{grid-column:1/-1}
+.how ol{margin:0;padding-left:20px;display:grid;gap:6px;max-width:80ch}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--court)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>Tenis kort birleştirici</h1>
+  <p>Filedeki iki telefonun videosunu yükle: zamanı sesten eşitler, iki yarıyı file ortada kalacak şekilde birleştirir ve tek video olarak indirir.</p>
+</div></header>
+
+<main>
+  <section class="card">
+    <div class="files">
+      <div class="drop" id="dropA"><b>Kamera A</b><span id="nameA">Birinci yarı videosu: seç ya da sürükle</span><input type="file" id="fileA" accept="video/*" aria-label="Kamera A videosu"></div>
+      <div class="drop" id="dropB"><b>Kamera B</b><span id="nameB">Diğer yarı videosu: seç ya da sürükle</span><input type="file" id="fileB" accept="video/*" aria-label="Kamera B videosu"></div>
+    </div>
+    <div class="stage">
+      <canvas id="cv" width="1280" height="720"></canvas>
+      <div class="empty" id="empty">
+        <svg viewBox="0 0 200 120" aria-hidden="true"><rect x="2" y="2" width="196" height="116" rx="4" fill="#1d4f91"/><g fill="none" stroke="#fff" stroke-width="2"><rect x="16" y="12" width="168" height="96"/><line x1="16" y1="24" x2="184" y2="24"/><line x1="16" y1="96" x2="184" y2="96"/><line x1="58" y1="24" x2="58" y2="96"/><line x1="142" y1="24" x2="142" y2="96"/><line x1="58" y1="60" x2="142" y2="60"/></g><line x1="100" y1="6" x2="100" y2="114" stroke="#d7ef3b" stroke-width="4" stroke-dasharray="3 3"/><text x="58" y="8" fill="#cfe0f5" font-size="7" text-anchor="middle" font-family="sans-serif">Kamera A</text><text x="142" y="8" fill="#cfe0f5" font-size="7" text-anchor="middle" font-family="sans-serif">Kamera B</text></svg>
+        <div>İki videoyu yükleyince birleşik önizleme burada görünür.</div>
+      </div>
+    </div>
+    <div class="transport">
+      <button id="play" class="blue" disabled aria-label="Oynat">Oynat</button>
+      <input type="range" id="seek" min="0" max="1" step="0.01" value="0" disabled aria-label="Zaman">
+      <span class="time" id="time">0:00 / 0:00</span>
+    </div>
+    <p class="note">Boşluk: oynat/duraklat · ← →: 5 sn ileri/geri · , ve .: senkronu bir kare kaydır</p>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>1. Zaman eşitleme</h2>
+      <div class="row" style="justify-content:space-between">
+        <div><div class="big" id="offBig">0,000 sn</div><label id="offTxt">B, A ile aynı anda başlamış</label></div>
+        <button id="auto" class="pri" disabled>Sesten otomatik eşitle</button>
+      </div>
+      <div class="bar" id="syncBar" hidden><i></i></div>
+      <div class="status" id="syncSt"></div>
+      <input type="range" id="off" min="-60" max="60" step="0.001" value="0" aria-label="Kaydırma (saniye)">
+      <div class="row">
+        <button class="sm" data-n="-1">−1 sn</button><button class="sm" data-n="-0.1">−0,1</button><button class="sm" data-n="-0.0333">−1 kare</button>
+        <button class="sm" data-n="0.0333">+1 kare</button><button class="sm" data-n="0.1">+0,1</button><button class="sm" data-n="1">+1 sn</button>
+      </div>
+      <div class="fld" style="margin-top:8px"><label for="offNum">Kaydırma (sn): B'nin A'ya göre ne kadar geç başladığı</label><input type="number" id="offNum" step="0.001" value="0"></div>
+      <p class="note">İnce ayar için topun yere ya da raketle temas ettiği bir anı durdurup iki yarıyı aynı ana getir.</p>
+    </section>
+
+    <section class="card">
+      <h2>2. Yerleşim</h2>
+      <div class="seg" id="layout">
+        <button data-v="s" aria-pressed="true">Yan yana<br><small>dik, çekildiği gibi</small></button>
+        <button data-v="h" aria-pressed="false">Yan yana<br><small>90° çevrilmiş</small></button>
+        <button data-v="v" aria-pressed="false">Üst üste<br><small>biri ters</small></button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="sm" id="swap">A ↔ B yer değiştir</button>
+        <label class="chk"><input type="checkbox" id="net"> Sanal file</label>
+      </div>
+      <div class="crop" id="netRow" style="margin-top:6px"><span>Başladığı yer</span><input type="range" id="netY" min="10" max="90" step="0.5" aria-label="Sanal filenin başladığı yükseklik (kortun uzak ucu)"><output id="netYo"></output><span>Alt genişlik</span><input type="range" id="netH" min="1" max="12" step="0.5" aria-label="Sanal filenin alttaki genişliği"><output id="netHo"></output><span>Kaydır</span><input type="range" id="netX" min="-10" max="10" step="0.25" aria-label="Sanal fileyi sağa sola kaydır"><output id="netXo"></output>
+      </div>
+      <p class="note">Varsayılan yerleşimde iki dikey video döndürülmeden yan yana konur; iki yarı ortada buluşup tek kort gibi görünür. Kort ortada birleşmiyorsa "A ↔ B yer değiştir"e bas. Diğer iki seçenek, telefonlar tam ters yöne bakıyorsa işe yarar. Görüntüler örtüşmediği için gerçek panorama değil, iki yarının file hizasında yan yana getirilmesidir.</p>
+      <details style="margin-top:8px">
+        <summary>Kırpma (gökyüzü, tavan, file önü)</summary>
+        <div class="grid2" style="margin-top:8px" id="crops"></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>3. Dışa aktar</h2>
+      <div class="grid2">
+        <div class="fld"><label for="q">Çözünürlük (uzun kenar)</label>
+          <select id="q"><option value="1280">1280 px (hızlı, küçük)</option><option value="1920" selected>1920 px</option><option value="2560">2560 px</option><option value="3840">3840 px (çok büyük)</option></select></div>
+        <div class="fld"><label for="aud">Ses</label>
+          <select id="aud"><option value="a">Kamera A</option><option value="b">Kamera B</option><option value="ab">İkisi karışık</option><option value="0">Sessiz</option></select></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="fld"><label>Başlangıç <span id="inT">0:00</span></label><button class="sm" id="setIn">Şu anı başlangıç yap</button></div>
+        <div class="fld"><label>Bitiş <span id="outT">sona kadar</span></label><button class="sm" id="setOut">Şu anı bitiş yap</button></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="exp" class="pri" disabled>Birleştir ve kaydet</button>
+        <button id="cancel" hidden>İptal</button>
+      </div>
+      <div class="bar" id="expBar" hidden><i></i></div>
+      <div class="status" id="expSt"></div>
+      <p class="note" id="expNote">Kayıt gerçek zamanlı yapılır: 10 dakikalık bölüm yaklaşık 10 dakika sürer. Bu sırada sekmeyi açık ve ekranda tut.</p>
+      <div id="result"></div>
+    </section>
+  </aside>
+
+  <section class="card how">
+    <h2>Nasıl çekmeli</h2>
+    <ol>
+      <li>İki telefonu da aynı ayarla çek (ör. 1080p, 30 fps) ve kayda birkaç saniye arayla başla.</li>
+      <li>Kayıt başlayınca filenin yakınında bir kez el çırp ya da topu raketle sert vur: otomatik eşitleme bu sesi yakalar.</li>
+      <li>Videoları bilgisayara ya da bu telefona al ve buraya yükle. Uzun maçları 10 ila 20 dakikalık bölümler halinde dışa aktarmak daha güvenli.</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const vids = { a: mkVid(), b: mkVid() };
+const files = { a: null, b: null };
+const S = load();
+let off = 0, playing = false, inT = null, outT = null, exporting = null;
+let ac = null, nodes = null, raf = 0;
+
+function mkVid(){ const v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
+  v.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(v); return v; }
+function load(){ const d = {layout:'s', swap:false, net:true, netY2:45, netW2:6, netX:0, q:'1920', aud:'a', crop:{a:{t:0,b:0,l:0,r:0}, b:{t:0,b:0,l:0,r:0}}};
+  try { const s = JSON.parse(localStorage.getItem('tenis-birlestir-3') || '{}'); return Object.assign(d, s, {crop: Object.assign(d.crop, s.crop || {})}); } catch(e){ return d; } }
+function save(){ try { localStorage.setItem('tenis-birlestir-3', JSON.stringify(S)); } catch(e){} }
+const fmt = t => { if(!isFinite(t)) t = 0; t = Math.max(0, t); const m = Math.floor(t/60), s = Math.floor(t%60); const h = Math.floor(m/60); return (h ? h+':'+String(m%60).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); };
+const num = (x, d=3) => x.toFixed(d).replace('.', ',');
+const ready = () => vids.a.readyState >= 1 && vids.b.readyState >= 1 && vids.a.videoWidth && vids.b.videoWidth;
+
+/* ---------- files ---------- */
+for (const k of ['a','b']) {
+  const inp = $('file'+k.toUpperCase()), dz = $('drop'+k.toUpperCase());
+  inp.addEventListener('change', () => inp.files[0] && setFile(k, inp.files[0]));
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; f && setFile(k, f); });
+  vids[k].addEventListener('loadedmetadata', onMeta);
+  vids[k].addEventListener('seeked', () => { if(!playing) draw(); });
+  vids[k].addEventListener('loadeddata', () => draw());
+}
+function setFile(k, f){
+  files[k] = f;
+  const v = vids[k]; if (v.src) URL.revokeObjectURL(v.src);
+  v.src = URL.createObjectURL(f);
+  $('name'+k.toUpperCase()).textContent = f.name + ' · ' + (f.size/1048576).toFixed(0) + ' MB';
+  $('drop'+k.toUpperCase()).classList.add('ok');
+  pause();
+}
+function onMeta(){
+  if (!ready()) return;
+  $('empty').hidden = true;
+  for (const id of ['play','seek','auto','exp']) $(id).disabled = false;
+  inT = null; outT = null; updRange(); layoutCanvas(); seekTo(range()[0]);
+}
+
+/* ---------- timeline: tB = tA + off ---------- */
+function range(){ const a = vids.a.duration || 0, b = vids.b.duration || 0; return [Math.max(0, -off), Math.max(Math.max(0,-off), Math.min(a, b - off))]; }
+function updRange(){
+  const [s, e] = range(); const sk = $('seek'); sk.min = s; sk.max = e || 1;
+  $('inT').textContent = inT == null ? fmt(s) : fmt(inT);
+  $('outT').textContent = outT == null ? 'sona kadar' : fmt(outT);
+  updTime();
+}
+function updTime(){ const [s,e] = range(); const t = vids.a.currentTime; $('time').textContent = fmt(t - s) + ' / ' + fmt(e - s); if (!dragging) $('seek').value = t; }
+let dragging = false;
+$('seek').addEventListener('input', e => { dragging = true; seekTo(+e.target.value); });
+$('seek').addEventListener('change', () => { dragging = false; });
+function seekTo(t){ const [s,e] = range(); t = Math.min(Math.max(t, s), e); vids.a.currentTime = t; vids.b.currentTime = Math.max(0, t + off); updTime(); }
+
+function setOff(v, fromNum){
+  if (!isFinite(v)) return;
+  off = Math.round(v*1000)/1000;
+  const r = $('off'); if (Math.abs(off) > +r.max) { r.max = Math.ceil(Math.abs(off)/60)*60; r.min = -r.max; }
+  r.value = off; if (!fromNum) $('offNum').value = off;
+  $('offBig').textContent = (off > 0 ? '+' : '') + num(off) + ' sn';
+  $('offTxt').textContent = Math.abs(off) < 0.001 ? 'B, A ile aynı anda başlamış' : off > 0 ? 'B, A\'dan ' + num(off,2) + ' sn önce başlamış' : 'B, A\'dan ' + num(-off,2) + ' sn sonra başlamış';
+  if (ready()) { updRange(); if (!playing) seekTo(vids.a.currentTime); }
+}
+$('off').addEventListener('input', e => setOff(+e.target.value));
+$('offNum').addEventListener('input', e => setOff(+e.target.value, true));
+document.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => setOff(off + +b.dataset.n)));
+
+/* ---------- layout ---------- */
+function rotFor(k){ // degrees per camera, given layout; second (lower/right) camera faces the other way
+  const second = (k === 'b') !== S.swap;
+  if (S.layout === 'v') return second ? 180 : 0;
+  if (S.layout === 'h') return second ? 90 : 270;
+  return 0;
+}
+function srcRect(k){ const v = vids[k], c = S.crop[k], W = v.videoWidth, H = v.videoHeight;
+  const sx = W*c.l/100, sy = H*c.t/100; return [sx, sy, Math.max(16, W - sx - W*c.r/100), Math.max(16, H - sy - H*c.b/100)]; }
+let L = null; // computed panels
+function layoutCanvas(maxSide){
+  if (!ready()) return;
+  maxSide = maxSide || Math.min(1600, +S.q);
+  const order = S.swap ? ['b','a'] : ['a','b'];
+  const p = order.map(k => { const r = srcRect(k), rot = rotFor(k), sw = rot%180 ? r[3] : r[2], sh = rot%180 ? r[2] : r[3]; return {k, r, rot, aspect: sw/sh}; });
+  let W, H;
+  if (S.layout === 'v') { W = 1000; p.forEach(x => { x.w = W; x.h = W / x.aspect; }); H = p[0].h + p[1].h; p[0].x = 0; p[0].y = 0; p[1].x = 0; p[1].y = p[0].h; }
+  else { H = 1000; p.forEach(x => { x.h = H; x.w = H * x.aspect; }); W = p[0].w + p[1].w; p[0].x = 0; p[0].y = 0; p[1].x = p[0].w; p[1].y = 0; }
+  const sc = maxSide / Math.max(W, H), ev = n => Math.max(2, Math.round(n*sc/2)*2);
+  cv.width = ev(W); cv.height = ev(H);
+  p.forEach(x => { x.x *= sc; x.y *= sc; x.w *= sc; x.h *= sc; });
+  L = p; draw();
+}
+function draw(){
+  if (!L) return;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
+  for (const p of L) {
+    const v = vids[p.k];
+    ctx.save(); ctx.translate(p.x + p.w/2, p.y + p.h/2); ctx.rotate(p.rot*Math.PI/180);
+    const dw = p.rot%180 ? p.h : p.w, dh = p.rot%180 ? p.w : p.h;
+    if (v.readyState >= 2) ctx.drawImage(v, p.r[0], p.r[1], p.r[2], p.r[3], -dw/2, -dh/2, dw, dh);
+    ctx.restore();
+  }
+  if (S.net) drawNet();
+}
+function drawNet(){ // net seen along its length: starts thin at the far end of the court on the seam, widens toward the bottom
+  const W = cv.width, H = cv.height, seam = (S.layout === 'v' ? W/2 : L[1].x) + W * S.netX / 100;
+  const y0 = H * S.netY2 / 100, half = W * S.netW2 / 200, u = Math.max(1, W / 900);
+  const at = (y, f) => (y - y0) / (H - y0) * half * f; // half-width at height y, f = fraction of full width
+  const wedge = f => { ctx.beginPath(); ctx.moveTo(seam, y0); ctx.lineTo(seam + at(H, f), H); ctx.lineTo(seam - at(H, f), H); ctx.closePath(); };
+  ctx.save();
+  wedge(1); ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fill(); ctx.clip();
+  ctx.strokeStyle = 'rgba(12,12,12,.65)'; ctx.lineWidth = u; ctx.beginPath();
+  for (let i = -6; i <= 6; i++) { ctx.moveTo(seam, y0); ctx.lineTo(seam + half * i / 6, H); }   // strings converging to the far end
+  for (let i = 1; i <= 40; i++) { const y = y0 + (H - y0) * (i / 40) ** 2; ctx.moveTo(seam - at(y, 1), y); ctx.lineTo(seam + at(y, 1), y); } // cross strings, closer together far away
+  ctx.stroke(); ctx.restore(); ctx.save();
+  wedge(0.42); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.translate(at(H, .12), 0); ctx.fill(); ctx.setTransform(1,0,0,1,0,0); // tape shadow
+  wedge(0.36); ctx.fillStyle = '#f5f5f0'; ctx.fill();                                                              // white top band
+  ctx.fillStyle = '#1f3d2b'; const pw = Math.max(2, u * 2.5); ctx.fillRect(seam - pw/2, y0 - pw * 4, pw, pw * 4); // far post
+  ctx.restore();
+}
+function setLayout(){ document.querySelectorAll('#layout button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.layout)); $('net').checked = S.net; $('netY').value = S.netY2; $('netYo').textContent = '%' + S.netY2; $('netH').value = S.netW2; $('netHo').textContent = '%' + S.netW2; $('netX').value = S.netX; $('netXo').textContent = S.netX; $('netRow').style.opacity = S.net ? 1 : .45; $('q').value = S.q; $('aud').value = S.aud; }
+document.querySelectorAll('#layout button').forEach(b => b.addEventListener('click', () => { S.layout = b.dataset.v; save(); setLayout(); layoutCanvas(); }));
+$('swap').addEventListener('click', () => { S.swap = !S.swap; save(); layoutCanvas(); });
+$('net').addEventListener('change', e => { S.net = e.target.checked; save(); setLayout(); draw(); });
+for (const [id, k] of [['netY','netY2'],['netH','netW2'],['netX','netX']]) $(id).addEventListener('input', e => { S[k] = +e.target.value; S.net = true; save(); setLayout(); draw(); });
+$('q').addEventListener('change', e => { S.q = e.target.value; save(); });
+$('aud').addEventListener('change', e => { S.aud = e.target.value; save(); setGains(); });
+const sides = [['t','Üst'],['b','Alt'],['l','Sol'],['r','Sağ']];
+$('crops').innerHTML = ['a','b'].map(k => '<div><b style="font-size:14px">Kamera ' + k.toUpperCase() + '</b><div class="crop">' + sides.map(([s,n]) =>
+  '<span>'+n+'</span><input type="range" min="0" max="45" step="1" id="c'+k+s+'" aria-label="Kamera '+k.toUpperCase()+' '+n+' kırpma"><output id="o'+k+s+'"></output>').join('') + '</div></div>').join('');
+for (const k of ['a','b']) for (const [s] of sides) { const el = $('c'+k+s); el.value = S.crop[k][s]; $('o'+k+s).textContent = '%' + el.value;
+  el.addEventListener('input', () => { S.crop[k][s] = +el.value; $('o'+k+s).textContent = '%' + el.value; save(); layoutCanvas(); }); }
+setLayout();
+
+/* ---------- audio ---------- */
+function ensureAudio(){
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = ac.createMediaStreamDestination();
+    nodes = { dest };
+    for (const k of ['a','b']) { const s = ac.createMediaElementSource(vids[k]); const g = ac.createGain(); s.connect(g); g.connect(ac.destination); g.connect(dest); nodes[k] = g; }
+    setGains();
+  } catch(e) { ac = null; nodes = null; }
+}
+function setGains(){ if (!nodes) return; const m = S.aud; nodes.a.gain.value = m === 'a' ? 1 : m === 'ab' ? .6 : 0; nodes.b.gain.value = m === 'b' ? 1 : m === 'ab' ? .6 : 0; }
+
+/* ---------- playback ---------- */
+function loop(){
+  const a = vids.a, b = vids.b;
+  if (playing) {
+    const want = a.currentTime + off, d = b.currentTime - want;
+    if (Math.abs(d) > .3) b.currentTime = want;
+    else b.playbackRate = Math.abs(d) > .03 ? (d > 0 ? .95 : 1.05) : 1;
+    const end = exporting ? exporting.end : range()[1];
+    if (a.currentTime >= end - 0.02 || a.ended) { if (exporting) finishExport(); else pause(); }
+  }
+  draw(); updTime();
+  if (exporting) $('expBar').firstChild.style.width = Math.min(100, (a.currentTime - exporting.start) / (exporting.end - exporting.start) * 100) + '%';
+  if (playing) raf = requestAnimationFrame(loop);
+}
+async function play(){
+  if (!ready()) return;
+  ensureAudio();
+  const [s, e] = range(); if (vids.a.currentTime >= e - 0.05) seekTo(s);
+  playing = true; $('play').textContent = 'Duraklat';
+  vids.b.currentTime = vids.a.currentTime + off;
+  try { await Promise.all([vids.a.play(), vids.b.play()]); } catch(err) { pause(); return; }
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+}
+function pause(){ playing = false; vids.a.pause(); vids.b.pause(); vids.b.playbackRate = 1; $('play').textContent = 'Oynat'; cancelAnimationFrame(raf); draw(); }
+$('play').addEventListener('click', () => playing ? pause() : play());
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea') || !ready() || exporting) return;
+  if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+  else if (e.key === 'ArrowRight') seekTo(vids.a.currentTime + 5);
+  else if (e.key === 'ArrowLeft') seekTo(vids.a.currentTime - 5);
+  else if (e.key === '.') setOff(off + 1/30);
+  else if (e.key === ',') setOff(off - 1/30);
+});
+
+/* ---------- auto sync (audio onset cross-correlation via FFT) ---------- */
+const RATE = 8000, HOP = 80; // 100 envelope frames per second
+async function envelope(file, label){
+  if (file.size > 1.8e9) throw new Error(label + ' dosyası otomatik eşitleme için çok büyük (' + (file.size/1e9).toFixed(1) + ' GB). Kaydırmayı elle ayarla.');
+  const buf = await file.arrayBuffer();
+  const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, RATE, RATE);
+  const ab = await new Promise((res, rej) => { const p = oc.decodeAudioData(buf, res, rej); if (p && p.catch) p.catch(rej); });
+  const ch = []; for (let c = 0; c < ab.numberOfChannels; c++) ch.push(ab.getChannelData(c));
+  const n = Math.floor(ch[0].length / HOP), env = new Float32Array(n);
+  let prev = 0;
+  for (let i = 0; i < n; i++) { let e = 0; for (const d of ch) for (let j = i*HOP, k = j + HOP; j < k; j++) e += d[j]*d[j];
+    const l = Math.log(1e-8 + e / HOP / ch.length); env[i] = Math.max(0, l - prev); prev = l; }
+  let m = 0; for (let i = 0; i < n; i++) m += env[i]; m /= n || 1;
+  for (let i = 0; i < n; i++) env[i] -= m;
+  return env;
+}
+function fft(re, im, inv){
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = 2*Math.PI/len*(inv ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0;
+      for (let j = 0; j < len/2; j++) { const a = i+j, b = a+len/2, xr = re[b]*cr - im[b]*ci, xi = re[b]*ci + im[b]*cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi; const t = cr*wr - ci*wi; ci = cr*wi + ci*wr; cr = t; } }
+  }
+}
+function xcorr(x, y, maxLag){ // r[L] = sum x[i]*y[i+L]; returns best L (frames, fractional) and confidence
+  let n = 1; while (n < x.length + y.length) n <<= 1;
+  const xr = new Float64Array(n), xi = new Float64Array(n), yr = new Float64Array(n), yi = new Float64Array(n);
+  xr.set(x); yr.set(y); fft(xr, xi, false); fft(yr, yi, false);
+  for (let i = 0; i < n; i++) { const a = xr[i], b = -xi[i], c = yr[i], d = yi[i]; xr[i] = a*c - b*d; xi[i] = a*d + b*c; }
+  fft(xr, xi, true);
+  const r = L => xr[(L + n) % n];
+  const lo = -Math.min(maxLag, x.length - 1), hi = Math.min(maxLag, y.length - 1);
+  let best = 0, bv = -Infinity;
+  for (let L = lo; L <= hi; L++) { const v = r(L); if (v > bv) { bv = v; best = L; } }
+  let sec = -Infinity; for (let L = lo; L <= hi; L++) if (Math.abs(L - best) > 50) sec = Math.max(sec, r(L));
+  const a = r(best-1), c = r(best+1), den = a - 2*bv + c; const frac = den < 0 ? 0.5*(a - c)/den : 0;
+  return { lag: best + frac, conf: sec > 0 ? bv/sec : 9 };
+}
+$('auto').addEventListener('click', async () => {
+  if (!files.a || !files.b) return;
+  pause(); const st = $('syncSt'), bar = $('syncBar'); st.className = 'status'; bar.hidden = false; $('auto').disabled = true;
+  const stepTo = (p, t) => { bar.firstChild.style.width = p + '%'; st.textContent = t; return new Promise(r => setTimeout(r, 30)); };
+  try {
+    await stepTo(10, 'Kamera A sesi okunuyor…'); const ea = await envelope(files.a, 'Kamera A');
+    await stepTo(50, 'Kamera B sesi okunuyor…'); const eb = await envelope(files.b, 'Kamera B');
+    await stepTo(85, 'Sesler karşılaştırılıyor…');
+    const { lag, conf } = xcorr(ea, eb, 100*600);
+    setOff(lag / 100);
+    await stepTo(100, '');
+    if (conf < 1.15) { st.className = 'status err'; st.textContent = 'Eşleşme zayıf (' + num(off,2) + ' sn bulundu). Oynatıp kontrol et, gerekirse elle düzelt.'; }
+    else st.textContent = 'Eşitlendi: ' + num(off,3) + ' sn. Oynatıp bir top vuruşunda kontrol et.';
+  } catch(err) { st.className = 'status err'; st.textContent = (err && err.message && !/decode/i.test(err.message) ? err.message : 'Ses okunamadı. Kaydırmayı elle ayarla.'); }
+  bar.hidden = true; $('auto').disabled = false;
+});
+
+/* ---------- export ---------- */
+$('setIn').addEventListener('click', () => { inT = vids.a.currentTime; if (outT != null && outT <= inT) outT = null; updRange(); });
+$('setOut').addEventListener('click', () => { const t = vids.a.currentTime; outT = (inT != null && t <= inT) ? null : t; updRange(); });
+function pickType(){
+  const T = ['video/mp4;codecs=avc1.640033,mp4a.40.2','video/mp4;codecs=avc1.4d0033,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  return T.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+}
+let lastBlob = null, lastName = '', dl = null;
+async function startExport(){
+  if (!ready() || exporting) return;
+  if (!window.MediaRecorder || !cv.captureStream) { $('expSt').textContent = 'Bu tarayıcı video kaydını desteklemiyor. Chrome, Edge ya da Safari\'nin güncel sürümünü dene.'; $('expSt').className = 'status err'; return; }
+  pause(); ensureAudio(); setGains();
+  const [s, e] = range(); const start = Math.max(s, inT ?? s), end = Math.min(e, outT ?? e);
+  if (end - start < 0.5) { $('expSt').textContent = 'Seçili aralık çok kısa.'; $('expSt').className = 'status err'; return; }
+  layoutCanvas(+S.q);
+  const type = pickType();
+  const stream = cv.captureStream(30);
+  if (nodes && S.aud !== '0') nodes.dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+  const px = cv.width * cv.height, vbr = Math.round(Math.min(20e6, Math.max(4e6, px * 30 * 0.12)));
+  let rec; try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: vbr, audioBitsPerSecond: 128000 }); }
+  catch(err) { rec = new MediaRecorder(stream); }
+  const chunks = [];
+  rec.ondataavailable = ev => ev.data && ev.data.size && chunks.push(ev.data);
+  const x = exporting = { start, end, rec, chunks, stream, type: rec.mimeType || type, cancelled: false };
+  rec.onstop = () => doneExport(x);
+  seekTo(start);
+  await Promise.all(['a','b'].map(k => new Promise(r => { const v = vids[k]; if (!v.seeking) return r(); v.addEventListener('seeked', r, { once: true }); })));
+  $('exp').disabled = true; $('cancel').hidden = false; $('expBar').hidden = false; $('play').disabled = true;
+  $('expSt').className = 'status'; $('expSt').textContent = 'Kaydediliyor… ' + cv.width + '×' + cv.height + ', ' + fmt(end - start) + ' uzunluğunda. Sekmeyi açık tut.';
+  $('result').innerHTML = '';
+  draw(); rec.start(1000);
+  vids.a.muted = false; vids.b.muted = false;
+  await play();
+}
+function finishExport(){ const x = exporting; if (!x || x.stopping) return; x.stopping = true; pause(); try { x.rec.stop(); } catch(e) { doneExport(x); } }
+function doneExport(x){
+  if (!x || x.done) return; x.done = true;
+  exporting = null; x.stream.getVideoTracks().forEach(t => t.stop());
+  $('exp').disabled = false; $('cancel').hidden = true; $('expBar').hidden = true; $('play').disabled = false;
+  layoutCanvas();
+  if (x.cancelled) { $('expSt').textContent = 'İptal edildi.'; return; }
+  const mp4 = /mp4/.test(x.type), ext = mp4 ? 'mp4' : 'webm';
+  lastBlob = new Blob(x.chunks, { type: mp4 ? 'video/mp4' : 'video/webm' });
+  const base = (files.a?.name || 'mac').replace(/\.[^.]+$/, '');
+  lastName = base + '-tam-kort.' + ext;
+  $('expSt').textContent = 'Hazır: ' + (lastBlob.size/1048576).toFixed(0) + ' MB ' + ext.toUpperCase() + '.';
+  const res = $('result'); res.innerHTML = '';
+  const vid = document.createElement('video'); vid.controls = true; vid.playsInline = true; vid.src = URL.createObjectURL(lastBlob); res.append(vid);
+  const row = document.createElement('div'); row.className = 'row'; row.style.marginTop = '10px';
+  const b = document.createElement('button'); b.className = 'pri'; b.textContent = 'Videoyu indir'; b.addEventListener('click', saveFile);
+  row.append(b); res.append(row);
+  const p = document.createElement('p'); p.className = 'note'; p.id = 'dlNote'; res.append(p);
+  if (!dl) { b.hidden = true; p.textContent = 'İndirme düğmesi bu bağlantıda kapalı. Videonun oynatıcısındaki ⋮ menüsünden "İndir"i dene ya da videoya sağ tıklayıp (telefonda basılı tutup) "Videoyu kaydet"i seç. Tarayıcı izin vermezse indirme bu sayfadan yapılamıyor.'; }
+}
+async function saveFile(){
+  if (!lastBlob || !dl) return;
+  const p = $('dlNote');
+  try { await dl.save({ filename: lastName, data: lastBlob }); p.textContent = 'Kaydedildi: ' + lastName; }
+  catch(err) { const c = err && err.code; p.textContent = c === 'declined' ? 'İndirme iptal edildi.' : c === 'rate_limited' ? 'Biraz bekleyip tekrar dene.' : c === 'host_unavailable' ? 'Bu uygulama dosya kaydedemiyor. Sayfayı tarayıcıda ya da bilgisayarda aç.' : 'İndirilemedi. Videoya sağ tıklayıp kaydetmeyi dene.'; }
+}
+$('exp').addEventListener('click', startExport);
+$('cancel').addEventListener('click', () => { if (exporting) { exporting.cancelled = true; finishExport(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && exporting) { $('expSt').className = 'status err'; $('expSt').textContent = 'Sekme arka plana geçti: kayıt bu sırada takılabilir. Sekmeye geri dön.'; } });
+
+/* downloads capability */
+if (!(window.claude && claude.use)) dl = { save: async ({ filename, data }) => { // standalone site: plain browser download
+  const u = URL.createObjectURL(data), x = document.createElement('a'); x.href = u; x.download = filename; document.body.append(x); x.click(); x.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000); return { status: 'saved' }; } };
+else claude.use('downloads').then(d => { dl = d; const b = document.querySelector('#result button.pri'); if (b && d) { b.hidden = false; $('dlNote').textContent = ''; } }).catch(() => {});
+
+setOff(0);
+}
+</script>
+</body>
+</html>
